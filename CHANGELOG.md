@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add removeFromCollection() to remove matching item IDs from mocked collections, accepting URL strings or objects and updating all collection views.
+
 ## [2.1.1] - 2026-11-24
 
 ### Changed

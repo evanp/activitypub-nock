@@ -101,6 +101,21 @@ export function addToCollection (username, collection, item, domain = defaultDom
   ensureCollection(domain, username, collection).unshift(item)
 }
 
+export function removeFromCollection (username, collection, item, domain = defaultDomain) {
+  const coll = ensureCollection(domain, username, collection)
+  const itemId = (typeof item === 'object')
+    ? item.id
+    : item
+  for (let i = coll.length - 1; i >= 0; i--) {
+    const memberId = (typeof coll[i] === 'object')
+      ? coll[i].id
+      : coll[i]
+    if (memberId === itemId) {
+      coll.splice(i, 1)
+    }
+  }
+}
+
 function ensureBio (domain) {
   if (!bios.has(domain)) {
     bios.set(domain, new Map())

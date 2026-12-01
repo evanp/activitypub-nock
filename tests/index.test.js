@@ -201,6 +201,46 @@ describe('activitypub-mock', async () => {
     assert.strictEqual(json.type, 'Collection')
   })
 
+  it('can remove collection items by ID across collection views', async () => {
+    const { nockSetup, nockFormat, addToCollection, removeFromCollection } = await import('../index.js')
+    assert.strictEqual(typeof removeFromCollection, 'function')
+    const domain = 'collection-removal.example'
+    const username = 'collectionowner'
+    const collection = 1
+    const removed = nockFormat({ username, type: 'Note', num: 1, domain })
+    const survivor = nockFormat({ username, type: 'Note', num: 2, domain })
+    const missing = nockFormat({ username, type: 'Note', num: 3, domain })
+    nockSetup(domain)
+    addToCollection(username, collection, survivor, domain)
+    addToCollection(username, collection, removed, domain)
+    addToCollection(username, collection, { id: removed, type: 'Note' }, domain)
+
+    const assertMembers = async (expected) => {
+      for (const type of ['Collection', 'OrderedCollection', 'PagedCollection', 'PagedOrderedCollection']) {
+        const id = nockFormat({ username, type, num: collection, domain })
+        const result = await fetch(id)
+        assert.strictEqual(result.status, 200)
+        let body = await result.json()
+        if (type.startsWith('Paged')) {
+          assert.strictEqual(body.totalItems, expected.length)
+          const page = await fetch(nockFormat({ username, type, num: collection, domain, page: 0 }))
+          assert.strictEqual(page.status, 200)
+          body = await page.json()
+        }
+        const items = [].concat(body.orderedItems ?? body.items ?? [])
+        assert.deepStrictEqual(items.map(item => typeof item === 'string' ? item : item.id), expected)
+      }
+    }
+
+    await assertMembers([removed, removed, survivor])
+    removeFromCollection(username, collection, { id: removed, type: 'Note' }, domain)
+    await assertMembers([survivor])
+    removeFromCollection(username, collection, missing, domain)
+    await assertMembers([survivor])
+    removeFromCollection(username, collection, survivor, domain)
+    await assertMembers([])
+  })
+
   it('has a nockSignature export', async () => {
     nockSignature = module?.nockSignature
     assert.ok(nockSignature)
