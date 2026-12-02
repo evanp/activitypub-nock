@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Make `setBio()` and `getBio()` share actor summary overrides; `clearOverrides()` now clears the bio, and `getBio()` returns `undefined` for unset or deleted summaries while preserving empty strings.
+
 ### Added
 
 - Add removeFromCollection() to remove matching item IDs from mocked collections, accepting URL strings or objects and updating all collection views.

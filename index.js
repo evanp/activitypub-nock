@@ -19,10 +19,7 @@ graph[defaultDomain] = new Map()
 const collections = new Map()
 collections[defaultDomain] = new Map()
 
-const bios = new Map()
-
 const actorStatuses = new Map()
-bios[defaultDomain] = new Map()
 
 const newKeyPair = async () => {
   return await generateKeyPair(
@@ -114,26 +111,6 @@ export function removeFromCollection (username, collection, item, domain = defau
     if (memberId === itemId) {
       coll.splice(i, 1)
     }
-  }
-}
-
-function ensureBio (domain) {
-  if (!bios.has(domain)) {
-    bios.set(domain, new Map())
-  }
-  return bios.get(domain)
-}
-
-export function setBio (username, bio, domain = defaultDomain) {
-  ensureBio(domain).set(username, bio)
-}
-
-export function getBio (username, domain = defaultDomain) {
-  const dm = ensureBio(domain)
-  if (dm.has(username)) {
-    return dm.get(username)
-  } else {
-    return undefined
   }
 }
 
@@ -436,6 +413,19 @@ export function clearOverrides (selector) {
   if (overrides.has(id)) {
     overrides.delete(id)
   }
+}
+
+export function setBio (username, bio, domain = defaultDomain) {
+  override({username, domain}, {summary: bio})
+}
+
+export function getBio (username, domain = defaultDomain) {
+  const props = getOverrides({username, domain})
+  return (Object.hasOwn(props, 'summary'))
+    ? (props.summary === null)
+      ? undefined
+      : props.summary
+    : undefined
 }
 
 async function as2Import(argProps) {

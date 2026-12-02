@@ -256,6 +256,42 @@ describe('override and clearOverrides', () => {
     })
   }
 
+  it('keeps bio helpers consistent with summary overrides, deletion, and clearing', async () => {
+    const username = 'bioreader'
+    const selector = { username, domain }
+    assert.equal(mock.getBio(username, domain), undefined)
+
+    mock.setBio(username, 'First bio', domain)
+    assert.equal(mock.getBio(username, domain), 'First bio')
+    assert.equal(mock.getBio(username, otherDomain), undefined)
+    assert.equal(mock.getBio('otherbioreader', domain), undefined)
+
+    mock.override(selector, { summary: 'Overridden bio', name: 'Retained name' })
+    assert.equal(mock.getBio(username, domain), 'Overridden bio')
+    mock.setBio(username, '', domain)
+    assert.equal(mock.getBio(username, domain), '')
+    const actor = await mock.makeActor(username, domain)
+    assert.equal((await actor.export({ useOriginalContext: true })).summary, '')
+
+    mock.override(selector, { summary: null })
+    assert.equal(mock.getBio(username, domain), undefined, 'A deleted summary must return undefined')
+    const deleted = await get(selector)
+    assert.equal(Object.hasOwn(deleted, 'summary'), false)
+    assert.equal(deleted.name, 'Retained name')
+
+    mock.setBio(username, 'Restored bio', domain)
+    assert.equal(mock.getBio(username, domain), 'Restored bio')
+    const restored = await get(selector)
+    assert.equal(restored.summary, 'Restored bio')
+    assert.equal(restored.name, 'Retained name')
+
+    mock.clearOverrides(selector)
+    assert.equal(mock.getBio(username, domain), undefined)
+    const cleared = await get(selector)
+    assert.equal(Object.hasOwn(cleared, 'summary'), false)
+    assert.equal(Object.hasOwn(cleared, 'name'), false)
+  })
+
   it('accumulates properties, replaces supplied values, and restores deleted fields', async () => {
     const selector = { username: 'cumulative', type: 'Note', num: 1, domain }
     mock.override(selector, {
