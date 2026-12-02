@@ -82,6 +82,7 @@ given domain:
 ## API
 
 All exports are named exports from `@evanp/activitypub-nock`.
+All optional `domain` arguments default to `social.example`.
 
 ### Setup
 
@@ -272,9 +273,11 @@ context when serializing them yourself.
 Lazily generate (and memoize) a 2048-bit RSA keypair for a user. Keys
 are returned as PEM strings.
 
-#### `nockKeyRotate(username, domain?) → Promise<void>`
+#### `nockKeyRotate(username, domain?) → Promise`
 
-Replace the user's keypair with a freshly generated one. Useful for
+Replace the user's keypair with a freshly generated one. Initialize
+keys for the domain first, for example with `await getPair(username, domain)`,
+and await rotation before signing with the new key. Useful for
 testing how clients handle key rotation: cached keys should fail to
 verify against signatures made by the new key until the client
 re-fetches.
@@ -300,6 +303,9 @@ spec) and `signature` (the `sig1=:base64:` signature). Components
 covered include `@method`, `@authority`, `@path`, `@target-uri`,
 `@scheme`, `@request-target`, `@query` and per-name `@query-param`
 when the URL has a query string, and `content-digest` when supplied.
+
+The default `method` is `GET`. When `keyId` is omitted, it defaults to
+the user's `/publickey` URL on the selected domain.
 
 The `algorithm` option sets the `alg` parameter in `Signature-Input`
 and defaults to `rsa-v1_5-sha256`. Pass `algorithm: null` to omit `alg`
