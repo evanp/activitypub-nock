@@ -1,11 +1,13 @@
 import { describe, it, before } from 'node:test'
 import assert from 'node:assert/strict'
+import as2 from 'activitystrea.ms'
 import fetch from 'node-fetch'
 import * as mock from '../index.js'
 
 describe('override and clearOverrides', () => {
   const domain = 'properties.example'
   const otherDomain = 'other-properties.example'
+  const as2Uri = 'https://www.w3.org/ns/activitystreams'
   const replacementActor = 'https://actors.example/user/replacement'
   const replacementPage = 'https://collections.example/page/next'
   const routes = [
@@ -165,6 +167,50 @@ describe('override and clearOverrides', () => {
         mock.clearOverrides(selector)
         assert.deepEqual(await get(selector), original)
       })
+
+      for (const contextType of ['registered', 'inline']) {
+        it(`preserves the ${contextType} context and custom terms until overrides are cleared`, async () => {
+          const selector = selectorFor(route, `${contextType}context`)
+          const original = await get(selector)
+          const vocabulary = 'https://vocabulary.example/custom#'
+          const terms = {
+            customLabel: `${vocabulary}label`,
+            relatedObject: { '@id': `${vocabulary}relatedObject`, '@type': '@id' }
+          }
+          let contextEntry = terms
+          if (contextType === 'registered') {
+            contextEntry = `https://contexts.example/${route.name.replaceAll(' ', '')}`
+            mock.registerContext(contextEntry, { '@context': terms })
+          }
+          const context = [as2Uri, contextEntry]
+          const relatedObject = 'https://objects.example/note/1'
+          mock.override(selector, {
+            '@context': context,
+            customLabel: 'Custom label',
+            relatedObject
+          })
+
+          const assertResponse = async (label) => {
+            const body = await get(selector)
+            assert.deepEqual(body['@context'], context)
+            assert.equal(body.customLabel, label)
+            assert.equal(body.relatedObject, relatedObject)
+            assert.equal(Object.hasOwn(body, `${vocabulary}label`), false)
+            assert.equal(Object.hasOwn(body, `${vocabulary}relatedObject`), false)
+            assert.equal(body.id, original.id)
+            assert.deepEqual(body.type, original.type)
+            const imported = await as2.import(body)
+            assert.equal(imported.get(`${vocabulary}label`)?.first, label)
+            assert.equal(imported.get(`${vocabulary}relatedObject`)?.first?.id, relatedObject)
+          }
+
+          await assertResponse('Custom label')
+          mock.override(selector, { customLabel: 'Updated label' })
+          await assertResponse('Updated label')
+          mock.clearOverrides(selector)
+          assert.deepEqual(await get(selector), original)
+        })
+      }
 
       for (const property of ['id', 'type']) {
         const otherProperty = property === 'id' ? 'type' : 'id'

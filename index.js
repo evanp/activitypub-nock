@@ -431,6 +431,10 @@ async function as2Import(argProps) {
   return await as2.import(props)
 }
 
+export function registerContext (uri, context) {
+  as2.registerContext(uri, context)
+}
+
 export const nockSetup = (domain, options = {}) => {
   let remaining = 300
   const rateLimitHeaders = () =>
@@ -500,9 +504,10 @@ export const nockSetup = (domain, options = {}) => {
       const overrides = getOverrides({ username, domain })
       const opts = {extra: overrides, ...options}
       const actor = await makeActor(username, domain, opts)
-      const actorText = await actor.write(
-        { additional_context: 'https://w3id.org/security/v1' }
-      )
+      const actorText = await actor.write({
+        additional_context: 'https://w3id.org/security/v1',
+        useOriginalContext: true
+      })
       return [
         200,
         actorText,
@@ -567,9 +572,10 @@ export const nockSetup = (domain, options = {}) => {
         publicKeyPem: await getPublicKey(username, domain),
         ...overrides
       })
-      const publicKeyText = await publicKey.write(
-        { additional_context: 'https://w3id.org/security/v1' }
-      )
+      const publicKeyText = await publicKey.write({
+        additional_context: 'https://w3id.org/security/v1',
+        useOriginalContext: true
+      })
       return [
         200,
         publicKeyText,
@@ -605,9 +611,10 @@ export const nockSetup = (domain, options = {}) => {
         items,
         ...overrides
       })
-      const followersText = await followers.write(
-        { additional_context: 'https://w3id.org/fep/5711' }
-      )
+      const followersText = await followers.write({
+        additional_context: 'https://w3id.org/fep/5711',
+        useOriginalContext: true
+      })
       return [
         200,
         followersText,
@@ -643,9 +650,10 @@ export const nockSetup = (domain, options = {}) => {
         items,
         ...overrides
       })
-      const followingText = await following.write(
-        { additional_context: 'https://w3id.org/fep/5711' }
-      )
+      const followingText = await following.write({
+        additional_context: 'https://w3id.org/fep/5711',
+        useOriginalContext: true
+      })
       return [
         200,
         followingText,
@@ -882,7 +890,7 @@ export const nockSetup = (domain, options = {}) => {
       const obj = match[4]
       const overrides = getOverrides({ username, domain, type, num, obj })
       const act = await makeTransitive(username, type, num, obj, domain, overrides)
-      const actText = await act.write()
+      const actText = await act.write({ useOriginalContext: true })
       return [
         200,
         actText,
