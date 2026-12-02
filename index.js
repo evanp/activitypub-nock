@@ -357,19 +357,36 @@ export const resetSharedInbox = () => {
   }
 }
 
-const bodies = new Map()
+// So we know where the bodies are buried
+const bodiesMap = new Map()
+
+export function getBodies (uri) {
+  return (bodiesMap.has(uri))
+    ? [...bodiesMap.get(uri)]
+    : []
+}
 
 export function getBody (uri) {
-  return bodies.get(uri)
+  const bodies = getBodies(uri)
+  return (bodies.length > 0)
+      ? bodies[0]
+      : undefined
+}
+
+export function clearBodies (uri) {
+  if (bodiesMap.has(uri)) {
+    bodiesMap.delete(uri)
+  }
 }
 
 export function resetBodies () {
-  bodies.clear()
+  bodiesMap.clear()
 }
 
 function captureBody (domain, uri, requestBody) {
   const url = new URL(uri, `https://${domain}`).toString()
-  bodies.set(url, requestBody)
+  const bodies = getBodies(url)
+  bodiesMap.set(url, [requestBody, ...bodies])
 }
 
 const requestHeaders = new Map()

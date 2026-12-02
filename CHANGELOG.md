@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add removeFromCollection() to remove matching item IDs from mocked collections, accepting URL strings or objects and updating all collection views.
 - Add `override()` and `clearOverrides()` for cumulative property overrides on mocked ActivityPub endpoints, including deletion with `null` and restoration of generated defaults.
 - Add `registerContext()` for custom JSON-LD context documents and preserve overridden contexts and custom terms across mocked ActivityPub responses.
+- Add `getBodies()` to return a copy of all captured POST bodies for a URI in newest-first order, and `clearBodies()` to clear one URI while preserving existing `getBody()` and `resetBodies()` behavior.
 
 ## [2.1.1] - 2026-11-24
 
