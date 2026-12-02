@@ -452,6 +452,80 @@ export function registerContext (uri, context) {
   as2.registerContext(uri, context)
 }
 
+const allowLists = new Map()
+
+export function allowAll (selector) {
+  assert.ok(selector)
+  assert.strictEqual(typeof selector, 'object')
+  const id = nockFormat(selector)
+  if (allowLists.has(id)) {
+    allowLists.delete(id)
+  }
+}
+
+export function denyAll (selector) {
+  assert.ok(selector)
+  assert.strictEqual(typeof selector, 'object')
+  const id = nockFormat(selector)
+  allowLists.set(id, [])
+}
+
+export function allow (selector, actorId) {
+  assert.ok(selector)
+  assert.strictEqual(typeof selector, 'object')
+  const id = nockFormat(selector)
+  if (allowLists.has(id)) {
+    allowLists.set(id, [...allowLists.get(id), actorId])
+  } else {
+    allowLists.set(id, [actorId])
+  }
+}
+
+const keyToActor = new Map()
+
+export function mapActor (keyId, actorId) {
+  keyToActor.set(keyId, actorId)
+}
+
+function isAllowed (selector, keyId) {
+  assert.ok(selector)
+  assert.strictEqual(typeof selector, 'object')
+  const id = nockFormat(selector)
+  if (!allowLists.has(id)) {
+    return true
+  }
+  if (!keyId) {
+    return false
+  }
+  if (!keyToActor.has(keyId)) {
+    return false
+  }
+  const allowList = allowLists.get(id)
+  const actorId = keyToActor.get(keyId)
+  return allowList.includes(actorId)
+}
+
+export function resetAccess () {
+  allowLists.clear()
+  keyToActor.clear()
+}
+
+function getKeyId (request) {
+  if (!request.headers) {
+    return undefined
+  } else if (request.headers.has('signature-input')) {
+    const value = request.headers.get('signature-input')
+    const match = value.match(/;\s*keyid="([^"]+)"/)
+    return (match) ? match[1] : undefined
+  } else if (request.headers.has('signature')) {
+    const value = request.headers.get('signature')
+    const match = value.match(/(?:^|,)\s*keyId="([^"]+)"/)
+    return (match) ? match[1] : undefined
+  } else {
+    return undefined
+  }
+}
+
 export const nockSetup = (domain, options = {}) => {
   let remaining = 300
   const rateLimitHeaders = () =>
@@ -518,7 +592,12 @@ export const nockSetup = (domain, options = {}) => {
       if (overrideStatus) {
         return [overrideStatus, '', rateLimitHeaders()]
       }
-      const overrides = getOverrides({ username, domain })
+      const keyId = getKeyId(request)
+      const selector = { username, domain }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const opts = {extra: overrides, ...options}
       const actor = await makeActor(username, domain, opts)
       const actorText = await actor.write({
@@ -577,7 +656,12 @@ export const nockSetup = (domain, options = {}) => {
       if (overrideStatus) {
         return [overrideStatus, '', rateLimitHeaders()]
       }
-      const overrides = getOverrides({ username, domain, key: true })
+      const keyId = getKeyId(request)
+      const selector = { username, domain, key: true }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const publicKey = await as2Import({
         '@context': [
           'https://www.w3.org/ns/activitystreams',
@@ -613,7 +697,12 @@ export const nockSetup = (domain, options = {}) => {
         return [overrideStatus, '', rateLimitHeaders()]
       }
       const items = ensureGraph(domain, username).get('followers')
-      const overrides = getOverrides({ username, domain, collection: 'followers'})
+      const keyId = getKeyId(request)
+      const selector = { username, domain, collection: 'followers' }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const followers = await as2Import({
         '@context': [
           'https://www.w3.org/ns/activitystreams',
@@ -652,7 +741,12 @@ export const nockSetup = (domain, options = {}) => {
         return [overrideStatus, '', rateLimitHeaders()]
       }
       const items = ensureGraph(domain, username).get('following')
-      const overrides = getOverrides({ username, domain, collection: 'following'})
+      const keyId = getKeyId(request)
+      const selector = { username, domain, collection: 'following' }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const following = await as2Import({
         '@context': [
           'https://www.w3.org/ns/activitystreams',
@@ -699,7 +793,12 @@ export const nockSetup = (domain, options = {}) => {
       const items = ensureCollection(domain, username, num)
       options?.logger?.debug('Making collection object')
       const summary = `${num} collection by ${username}`
-      const overrides = getOverrides({ username, domain, type, num })
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type, num }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const obj = await makeObject(username, type, num, domain, { items, summary, ...overrides })
       options?.logger?.debug('Writing collection object to text')
       const objText = await obj.write({ useOriginalContext: true })
@@ -728,7 +827,12 @@ export const nockSetup = (domain, options = {}) => {
       const num = parseInt(match[2])
       const orderedItems = ensureCollection(domain, username, num)
       const summary = `${num} ordered collection by ${username}`
-      const overrides = getOverrides({ username, domain, type, num })
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type, num }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const obj = await makeObject(username, type, num, domain, { orderedItems, summary, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
@@ -753,13 +857,18 @@ export const nockSetup = (domain, options = {}) => {
       }
       const type = 'Collection'
       const num = parseInt(match[2])
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type: 'PagedCollection', num }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
       const items = ensureCollection(domain, username, num)
       const totalItems = items.length
       const first = (totalItems > 0)
         ? nockFormat({ username, domain, type: 'PagedCollection', num, page: 0 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedCollection', num })
-      const overrides = getOverrides({ username, domain, type: 'PagedCollection', num })
+      const overrides = getOverrides(selector)
       const obj = await makeObject(username, type, num, domain, { id, totalItems, first, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
@@ -785,13 +894,18 @@ export const nockSetup = (domain, options = {}) => {
       const type = 'CollectionPage'
       const num = parseInt(match[2])
       const page = parseInt(match[3])
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type: 'PagedCollection', num, page }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
       const allItems = ensureCollection(domain, username, num)
       const items = allItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
       const next = (allItems.length > (page + 1) * PAGE_SIZE)
         ? nockFormat({ username, domain, type: 'PagedCollection', num, page: page + 1 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedCollection', num, page })
-      const overrides = getOverrides({ username, domain, type: 'PagedCollection', num, page })
+      const overrides = getOverrides(selector)
       const obj = await makeObject(username, type, num, domain, { id, items, next, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
@@ -816,13 +930,18 @@ export const nockSetup = (domain, options = {}) => {
       }
       const type = 'OrderedCollection'
       const num = parseInt(match[2])
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type: 'PagedOrderedCollection', num }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
       const items = ensureCollection(domain, username, num)
       const totalItems = items.length
       const first = (totalItems > 0)
         ? nockFormat({ username, domain, type: 'PagedOrderedCollection', num, page: 0 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedOrderedCollection', num })
-      const overrides = getOverrides({ username, domain, type: 'PagedOrderedCollection', num })
+      const overrides = getOverrides(selector)
       const obj = await makeObject(username, type, num, domain, { id, totalItems, first, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
@@ -848,13 +967,18 @@ export const nockSetup = (domain, options = {}) => {
       const type = 'OrderedCollectionPage'
       const num = parseInt(match[2])
       const page = parseInt(match[3])
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type: 'PagedOrderedCollection', num, page }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
       const allItems = ensureCollection(domain, username, num)
       const orderedItems = allItems.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
       const next = (allItems.length > (page + 1) * PAGE_SIZE)
         ? nockFormat({ username, domain, type: 'PagedOrderedCollection', num, page: page + 1 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedOrderedCollection', num, page })
-      const overrides = getOverrides({ username, domain, type: 'PagedOrderedCollection', num, page })
+      const overrides = getOverrides(selector)
       const obj = await makeObject(username, type, num, domain, { id, orderedItems, next, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
@@ -879,7 +1003,12 @@ export const nockSetup = (domain, options = {}) => {
       }
       const type = uppercase(match[2])
       const num = match[3]
-      const overrides = getOverrides({ username, domain, type, num })
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type, num }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const obj = await makeObject(username, type, num, domain, { ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
@@ -905,7 +1034,13 @@ export const nockSetup = (domain, options = {}) => {
       const type = match[2]
       const num = match[3]
       const obj = match[4]
-      const overrides = getOverrides({ username, domain, type, num, obj })
+
+      const keyId = getKeyId(request)
+      const selector = { username, domain, type, num, obj }
+      if (!isAllowed(selector, keyId)) {
+        return [403, 'Forbidden', rateLimitHeaders()]
+      }
+      const overrides = getOverrides(selector)
       const act = await makeTransitive(username, type, num, obj, domain, overrides)
       const actText = await act.write({ useOriginalContext: true })
       return [
