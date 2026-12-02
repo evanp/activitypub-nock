@@ -2,6 +2,7 @@ import as2 from './activitystreams.js'
 import nock from 'nock'
 import crypto from 'node:crypto'
 import { promisify } from 'node:util'
+import assert from 'node:assert'
 
 const PAGE_SIZE = 20
 
@@ -262,7 +263,7 @@ export const nockKeyRotate = async (username, domain = defaultDomain) =>
   domains.get(domain).set(username, await newKeyPair(username))
 
 export const makeActor = async (username, domain = defaultDomain, options = {}) =>
-  await as2.import({
+  await as2Import({
     '@context': [
       'https://www.w3.org/ns/activitystreams',
       'https://w3id.org/security/v1'
@@ -290,7 +291,8 @@ export const makeActor = async (username, domain = defaultDomain, options = {}) 
     },
     endpoints: (options.sharedInbox)
       ? { sharedInbox: `https://${domain}/shared/inbox` }
-      : undefined
+      : undefined,
+    ...((options.extra) ? options.extra : {})
   })
 
 // Just the types we use here
@@ -310,8 +312,7 @@ export async function makeObject (
     ],
     id: nockFormat({ username, type, num, domain }),
     type: uppercase(type),
-    to: 'as:Public',
-    ...extra
+    to: 'as:Public'
   }
   if (isActivityType(type)) {
     props.actor = nockFormat({ username, domain })
@@ -324,16 +325,18 @@ export async function makeObject (
     props.context = nockFormat({ username, type, num, domain, obj: 'context' })
     props['ostatus:conversation'] = nockFormat({ username, type, num, domain, obj: 'conversation' })
   }
-  return as2.import(props)
+  Object.assign(props, extra)
+  return as2Import(props)
 }
 
-export const makeTransitive = (username, type, num, obj, domain = defaultDomain) =>
-  as2.import({
+export const makeTransitive = (username, type, num, obj, domain = defaultDomain, extra = {}) =>
+  as2Import({
     id: nockFormat({ username, type, num, obj, domain }),
     type: uppercase(type),
     to: 'as:Public',
     actor: nockFormat({ username, domain }),
-    object: `https://${obj}`
+    object: `https://${obj}`,
+    ...extra
   })
 
 const uppercase = (str) => str.charAt(0).toUpperCase() + str.slice(1)
@@ -383,6 +386,49 @@ const captureRequestHeaders = (domain, uri, req) => {
   const url = new URL(uri, `https://${domain}`).toString()
   const headers = Object.fromEntries(req?.headers || [])
   requestHeaders.set(url, headers)
+}
+
+const overrides = new Map()
+
+export function override (selector, properties) {
+  assert.ok(selector)
+  assert.strictEqual(typeof selector, 'object')
+  assert.ok(properties)
+  assert.strictEqual(typeof properties, 'object')
+  const id = nockFormat(selector)
+  if (overrides.has(id)) {
+    overrides.set(id, {...overrides.get(id), ...properties})
+  } else {
+    overrides.set(id, {...properties})
+  }
+}
+
+function getOverrides (selector) {
+  assert.ok(selector)
+  assert.strictEqual(typeof selector, 'object')
+  const id = nockFormat(selector)
+  return (overrides.has(id))
+    ? {...overrides.get(id)}
+    : {}
+}
+
+export function clearOverrides (selector) {
+  assert.ok(selector)
+  assert.strictEqual(typeof selector, 'object')
+  const id = nockFormat(selector)
+  if (overrides.has(id)) {
+    overrides.delete(id)
+  }
+}
+
+async function as2Import(argProps) {
+  const props = { ...argProps }
+  for (const [key, value] of Object.entries(props)) {
+    if (value === null) {
+      delete props[key]
+    }
+  }
+  return await as2.import(props)
 }
 
 export const nockSetup = (domain, options = {}) => {
@@ -451,7 +497,9 @@ export const nockSetup = (domain, options = {}) => {
       if (overrideStatus) {
         return [overrideStatus, '', rateLimitHeaders()]
       }
-      const actor = await makeActor(username, domain, options)
+      const overrides = getOverrides({ username, domain })
+      const opts = {extra: overrides, ...options}
+      const actor = await makeActor(username, domain, opts)
       const actorText = await actor.write(
         { additional_context: 'https://w3id.org/security/v1' }
       )
@@ -507,7 +555,8 @@ export const nockSetup = (domain, options = {}) => {
       if (overrideStatus) {
         return [overrideStatus, '', rateLimitHeaders()]
       }
-      const publicKey = await as2.import({
+      const overrides = getOverrides({ username, domain, key: true })
+      const publicKey = await as2Import({
         '@context': [
           'https://www.w3.org/ns/activitystreams',
           'https://w3id.org/security/v1'
@@ -515,7 +564,8 @@ export const nockSetup = (domain, options = {}) => {
         id: `https://${domain}/user/${username}/publickey`,
         owner: `https://${domain}/user/${username}`,
         type: 'CryptographicKey',
-        publicKeyPem: await getPublicKey(username, domain)
+        publicKeyPem: await getPublicKey(username, domain),
+        ...overrides
       })
       const publicKeyText = await publicKey.write(
         { additional_context: 'https://w3id.org/security/v1' }
@@ -540,7 +590,8 @@ export const nockSetup = (domain, options = {}) => {
         return [overrideStatus, '', rateLimitHeaders()]
       }
       const items = ensureGraph(domain, username).get('followers')
-      const followers = await as2.import({
+      const overrides = getOverrides({ username, domain, collection: 'followers'})
+      const followers = await as2Import({
         '@context': [
           'https://www.w3.org/ns/activitystreams',
           'https://w3id.org/fep/5711'
@@ -551,7 +602,8 @@ export const nockSetup = (domain, options = {}) => {
         followersOf: `https://${domain}/user/${username}`,
         type: 'OrderedCollection',
         totalItems: items.length,
-        items
+        items,
+        ...overrides
       })
       const followersText = await followers.write(
         { additional_context: 'https://w3id.org/fep/5711' }
@@ -576,7 +628,8 @@ export const nockSetup = (domain, options = {}) => {
         return [overrideStatus, '', rateLimitHeaders()]
       }
       const items = ensureGraph(domain, username).get('following')
-      const following = await as2.import({
+      const overrides = getOverrides({ username, domain, collection: 'following'})
+      const following = await as2Import({
         '@context': [
           'https://www.w3.org/ns/activitystreams',
           'https://w3id.org/fep/5711'
@@ -587,7 +640,8 @@ export const nockSetup = (domain, options = {}) => {
         followersOf: `https://${domain}/user/${username}`,
         type: 'OrderedCollection',
         totalItems: items.length,
-        items
+        items,
+        ...overrides
       })
       const followingText = await following.write(
         { additional_context: 'https://w3id.org/fep/5711' }
@@ -620,7 +674,8 @@ export const nockSetup = (domain, options = {}) => {
       const items = ensureCollection(domain, username, num)
       options?.logger?.debug('Making collection object')
       const summary = `${num} collection by ${username}`
-      const obj = await makeObject(username, type, num, domain, { items, summary })
+      const overrides = getOverrides({ username, domain, type, num })
+      const obj = await makeObject(username, type, num, domain, { items, summary, ...overrides })
       options?.logger?.debug('Writing collection object to text')
       const objText = await obj.write({ useOriginalContext: true })
       options?.logger?.debug('Sending output')
@@ -648,7 +703,8 @@ export const nockSetup = (domain, options = {}) => {
       const num = parseInt(match[2])
       const orderedItems = ensureCollection(domain, username, num)
       const summary = `${num} ordered collection by ${username}`
-      const obj = await makeObject(username, type, num, domain, { orderedItems, summary })
+      const overrides = getOverrides({ username, domain, type, num })
+      const obj = await makeObject(username, type, num, domain, { orderedItems, summary, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
         200,
@@ -678,7 +734,8 @@ export const nockSetup = (domain, options = {}) => {
         ? nockFormat({ username, domain, type: 'PagedCollection', num, page: 0 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedCollection', num })
-      const obj = await makeObject(username, type, num, domain, { id, totalItems, first })
+      const overrides = getOverrides({ username, domain, type: 'PagedCollection', num })
+      const obj = await makeObject(username, type, num, domain, { id, totalItems, first, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
         200,
@@ -709,7 +766,8 @@ export const nockSetup = (domain, options = {}) => {
         ? nockFormat({ username, domain, type: 'PagedCollection', num, page: page + 1 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedCollection', num, page })
-      const obj = await makeObject(username, type, num, domain, { id, items, next })
+      const overrides = getOverrides({ username, domain, type: 'PagedCollection', num, page })
+      const obj = await makeObject(username, type, num, domain, { id, items, next, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
         200,
@@ -739,7 +797,8 @@ export const nockSetup = (domain, options = {}) => {
         ? nockFormat({ username, domain, type: 'PagedOrderedCollection', num, page: 0 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedOrderedCollection', num })
-      const obj = await makeObject(username, type, num, domain, { id, totalItems, first })
+      const overrides = getOverrides({ username, domain, type: 'PagedOrderedCollection', num })
+      const obj = await makeObject(username, type, num, domain, { id, totalItems, first, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
         200,
@@ -770,7 +829,8 @@ export const nockSetup = (domain, options = {}) => {
         ? nockFormat({ username, domain, type: 'PagedOrderedCollection', num, page: page + 1 })
         : undefined
       const id = nockFormat({ username, domain, type: 'PagedOrderedCollection', num, page })
-      const obj = await makeObject(username, type, num, domain, { id, orderedItems, next })
+      const overrides = getOverrides({ username, domain, type: 'PagedOrderedCollection', num, page })
+      const obj = await makeObject(username, type, num, domain, { id, orderedItems, next, ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
         200,
@@ -794,7 +854,8 @@ export const nockSetup = (domain, options = {}) => {
       }
       const type = uppercase(match[2])
       const num = match[3]
-      const obj = await makeObject(username, type, num, domain)
+      const overrides = getOverrides({ username, domain, type, num })
+      const obj = await makeObject(username, type, num, domain, { ...overrides })
       const objText = await obj.write({ useOriginalContext: true })
       return [
         200,
@@ -819,7 +880,8 @@ export const nockSetup = (domain, options = {}) => {
       const type = match[2]
       const num = match[3]
       const obj = match[4]
-      const act = await makeTransitive(username, type, num, obj, domain)
+      const overrides = getOverrides({ username, domain, type, num, obj })
+      const act = await makeTransitive(username, type, num, obj, domain, overrides)
       const actText = await act.write()
       return [
         200,
