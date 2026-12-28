@@ -94,9 +94,9 @@ describe('activitypub-mock', async () => {
     const remotename = 'remote1'
     const id = `https://${domain}/user/${username}/inbox`
     const activity = await as2.import({
-      'id': `https://${remote}/user/${remotename}/activity/1`,
+      id: `https://${remote}/user/${remotename}/activity/1`,
       type: 'Activity',
-      'actor': `https://${remote}/user/${remotename}`
+      actor: `https://${remote}/user/${remotename}`
     })
     const requestBody = await activity.write()
     const result = await fetch(id, {
@@ -133,13 +133,12 @@ describe('activitypub-mock', async () => {
 
   it('can post to a shared inbox', async () => {
     const { getBody, resetBodies, postSharedInbox, resetSharedInbox } = module
-    const username = 'test1'
     const remotename = 'remote1'
     const id = `https://${shared}/shared/inbox`
     const activity = await as2.import({
-      'id': `https://${remote}/user/${remotename}/activity/2`,
+      id: `https://${remote}/user/${remotename}/activity/2`,
       type: 'Activity',
-      'actor': `https://${remote}/user/${remotename}`
+      actor: `https://${remote}/user/${remotename}`
     })
     const requestBody = await activity.write()
     const result = await fetch(id, {
@@ -167,9 +166,9 @@ describe('activitypub-mock', async () => {
     nockSetup(flaky, { flaky: true })
     const id = `https://${flaky}/user/${username}/inbox`
     const activity = await as2.import({
-      'id': `https://${remote}/user/${remotename}/activity/2`,
+      id: `https://${remote}/user/${remotename}/activity/2`,
       type: 'Activity',
-      'actor': `https://${remote}/user/${remotename}`
+      actor: `https://${remote}/user/${remotename}`
     })
     const result = await fetch(id, {
       method: 'POST',

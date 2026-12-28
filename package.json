@@ -5,7 +5,10 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "npm run lint:js && npm run lint:md",
+    "lint:js": "eslint .",
+    "lint:md": "markdownlint-cli2 \"**/*.md\""
   },
   "repository": {
     "type": "git",
@@ -28,6 +31,10 @@
     "nock": "^15.0.1"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "markdownlint-cli2": "^0.25.0",
+    "neostandard": "^0.14.2",
     "node-fetch": "^3.3.2"
   },
   "engines": {

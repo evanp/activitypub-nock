@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add `npm run lint` to run ESLint with neostandard on JavaScript and
+  markdownlint-cli2 on Markdown. Run both checks before tests in the release
+  workflow.
+
+### Fixed
+
+- Load `@types/node` through `jsconfig.json` so VS Code can resolve Node.js
+  types in nock's declarations.
+
 ## [2.2.1] - 2026-12-14
 
 ### Changed
@@ -20,17 +31,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Make `setBio()` and `getBio()` share actor summary overrides; `clearOverrides()` now clears the bio, and `getBio()` returns `undefined` for unset or deleted summaries while preserving empty strings.
-- Apply `makeObject()` extras after all generated properties, and remove top-level properties set to `null` in `makeActor()`, `makeObject()`, and `makeTransitive()`.
+- Make `setBio()` and `getBio()` share actor summary overrides;
+  `clearOverrides()` now clears the bio, and `getBio()` returns `undefined` for
+  unset or deleted summaries while preserving empty strings.
+- Apply `makeObject()` extras after all generated properties, and remove
+  top-level properties set to `null` in `makeActor()`, `makeObject()`, and
+  `makeTransitive()`.
 
 ### Added
 
-- Add removeFromCollection() to remove matching item IDs from mocked collections, accepting URL strings or objects and updating all collection views.
-- Add `override()` and `clearOverrides()` for cumulative property overrides on mocked ActivityPub endpoints, including deletion with `null` and restoration of generated defaults.
-- Add `registerContext()` for custom JSON-LD context documents and preserve overridden contexts and custom terms across mocked ActivityPub responses.
-- Add `getBodies()` to return a copy of all captured POST bodies for a URI in newest-first order, and `clearBodies()` to clear one URI while preserving existing `getBody()` and `resetBodies()` behavior.
-- Add `allowAll()`, `denyAll()`, `allow()`, `mapActor()`, and `resetAccess()` for resource access rules based on claimed key IDs in Cavage draft 12 and RFC 9421 signature headers, returning HTTP 403 for denied reads.
-- Add `options.extra` to `makeActor()` and an optional `extra` argument to `makeTransitive()` for customizing generated objects.
+- Add removeFromCollection() to remove matching item IDs from mocked
+  collections, accepting URL strings or objects and updating all collection
+  views.
+- Add `override()` and `clearOverrides()` for cumulative property overrides on
+  mocked ActivityPub endpoints, including deletion with `null` and restoration
+  of generated defaults.
+- Add `registerContext()` for custom JSON-LD context documents and preserve
+  overridden contexts and custom terms across mocked ActivityPub responses.
+- Add `getBodies()` to return a copy of all captured POST bodies for a URI in
+  newest-first order, and `clearBodies()` to clear one URI while preserving
+  existing `getBody()` and `resetBodies()` behavior.
+- Add `allowAll()`, `denyAll()`, `allow()`, `mapActor()`, and `resetAccess()`
+  for resource access rules based on claimed key IDs in Cavage draft 12 and RFC
+  9421 signature headers, returning HTTP 403 for denied reads.
+- Add `options.extra` to `makeActor()` and an optional `extra` argument to
+  `makeTransitive()` for customizing generated objects.
 
 ## [2.1.1] - 2026-11-24
 
@@ -85,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `setActorStatus()` and `clearActorStatus()` to simulate blocked or deleted remote actors.
+- `setActorStatus()` and `clearActorStatus()` to simulate blocked or deleted
+  remote actors.
 
 ## [0.9.5] - 2026-05-11
 

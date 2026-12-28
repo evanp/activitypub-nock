@@ -172,6 +172,8 @@ formatted URL identifies the endpoint. The default domain is
 All selectors include `username` and may include `domain`. Add the fields
 below to choose a resource:
 
+<!-- markdownlint-disable MD013 -- Table rows cannot be wrapped. -->
+
 | Resource | Selector fields |
 | --- | --- |
 | Actor | No additional fields |
@@ -182,6 +184,8 @@ below to choose a resource:
 | Numbered collection | `type: 'Collection', num: 1`, or type `'OrderedCollection'` |
 | Paged collection root | `type: 'PagedCollection', num: 1`, or type `'PagedOrderedCollection'` |
 | Collection page | The paged root's fields plus `page: 0`, for example |
+
+<!-- markdownlint-enable MD013 -->
 
 Use `PagedCollection` or `PagedOrderedCollection` in selectors for paged
 endpoints, even though their response types are `Collection`,
@@ -282,6 +286,7 @@ testing how clients handle key rotation: cached keys should fail to
 verify against signatures made by the new key until the client
 re-fetches.
 
+<!-- markdownlint-disable-next-line MD013 -- Keep the API signature intact. -->
 #### `nockSignature({ method?, url, date, digest?, username, domain?, algorithm? }) → Promise<string>`
 
 Generate a Cavage HTTP-signature (`Signature` header value) over
@@ -289,12 +294,14 @@ Generate a Cavage HTTP-signature (`Signature` header value) over
 `keyId` is the user's `/publickey` URL. Defaults: `method='GET'`,
 `algorithm='rsa-sha256'`.
 
+<!-- markdownlint-disable-next-line MD013 -- Keep the API signature intact. -->
 #### `nockSignatureFragment({ method?, url, date, digest?, username, domain? }) → Promise<string>`
 
 Same as `nockSignature`, but emits a `keyId` of the form
 `<actor-url>#main-key` (the convention used by Mastodon and
 compatibles).
 
+<!-- markdownlint-disable-next-line MD013 -- Keep the API signature intact. -->
 #### `nockMessageSignature({ method?, url, contentDigest?, username, domain?, keyId?, algorithm? }) → Promise<{ 'signature-input', signature }>`
 
 Generate an RFC 9421 HTTP Message Signature. The returned object has
@@ -569,13 +576,9 @@ assert.equal((await fetch(url)).status, 200)
 Issues and PRs welcome at
 [evanp/activitypub-nock](https://github.com/evanp/activitypub-nock).
 
-Run the test suite with:
-
-```sh
-npm test
-```
-
-(uses Node's built-in test runner: `node --test`).
+Run `npm run lint` to check JavaScript with ESLint and neostandard
+(`lint:js`) and Markdown with markdownlint-cli2 (`lint:md`).
+Run `npm test` to run the suite with Node's built-in test runner.
 
 ## License
 

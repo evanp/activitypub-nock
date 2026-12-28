@@ -183,7 +183,7 @@ export const nockMessageSignature = async ({ method = 'GET', url, contentDigest 
 
   const signatureInput = []
 
-  signatureInput.push(['@method', method.toUpperCase() ])
+  signatureInput.push(['@method', method.toUpperCase()])
   signatureInput.push(['@authority', parsed.host])
   signatureInput.push(['@path', parsed.pathname])
   signatureInput.push(['@target-uri', url])
@@ -194,7 +194,7 @@ export const nockMessageSignature = async ({ method = 'GET', url, contentDigest 
     for (const name of new Set(parsed.searchParams.keys())) {
       const values = parsed.searchParams.getAll(name)
       if (values.length === 1) {
-        signatureInput.push([`@query-param`, values[0], `name="${name}"`])
+        signatureInput.push(['@query-param', values[0], `name="${name}"`])
       }
     }
   }
@@ -223,7 +223,7 @@ export const nockMessageSignature = async ({ method = 'GET', url, contentDigest 
     arr => (arr.length === 3)
       ? `"${arr[0]}";${arr[2]}: ${arr[1]}`
       : `"${arr[0]}": ${arr[1]}`
-    ).join('\n')
+  ).join('\n')
 
   const signer = crypto.createSign('sha256')
   signer.update(data)
@@ -232,7 +232,7 @@ export const nockMessageSignature = async ({ method = 'GET', url, contentDigest 
 
   return {
     'signature-input': `sig1=${signatureParams}`,
-    'signature': `sig1=:${signature}:`
+    signature: `sig1=:${signature}:`
   }
 }
 
@@ -346,8 +346,8 @@ export function getBodies (uri) {
 export function getBody (uri) {
   const bodies = getBodies(uri)
   return (bodies.length > 0)
-      ? bodies[0]
-      : undefined
+    ? bodies[0]
+    : undefined
 }
 
 export function clearBodies (uri) {
@@ -391,9 +391,9 @@ export function override (selector, properties) {
   assert.strictEqual(typeof properties, 'object')
   const id = nockFormat(selector)
   if (overrides.has(id)) {
-    overrides.set(id, {...overrides.get(id), ...properties})
+    overrides.set(id, { ...overrides.get(id), ...properties })
   } else {
-    overrides.set(id, {...properties})
+    overrides.set(id, { ...properties })
   }
 }
 
@@ -402,7 +402,7 @@ function getOverrides (selector) {
   assert.strictEqual(typeof selector, 'object')
   const id = nockFormat(selector)
   return (overrides.has(id))
-    ? {...overrides.get(id)}
+    ? { ...overrides.get(id) }
     : {}
 }
 
@@ -416,19 +416,19 @@ export function clearOverrides (selector) {
 }
 
 export function setBio (username, bio, domain = defaultDomain) {
-  override({username, domain}, {summary: bio})
+  override({ username, domain }, { summary: bio })
 }
 
 export function getBio (username, domain = defaultDomain) {
-  const props = getOverrides({username, domain})
+  const props = getOverrides({ username, domain })
   return (Object.hasOwn(props, 'summary'))
     ? (props.summary === null)
-      ? undefined
-      : props.summary
+        ? undefined
+        : props.summary
     : undefined
 }
 
-async function as2Import(argProps) {
+async function as2Import (argProps) {
   const props = { ...argProps }
   for (const [key, value] of Object.entries(props)) {
     if (value === null) {
@@ -588,7 +588,7 @@ export const nockSetup = (domain, options = {}) => {
         return [403, 'Forbidden', rateLimitHeaders()]
       }
       const overrides = getOverrides(selector)
-      const opts = {extra: overrides, ...options}
+      const opts = { extra: overrides, ...options }
       const actor = await makeActor(username, domain, opts)
       const actorText = await actor.write({
         additional_context: 'https://w3id.org/security/v1',
@@ -597,8 +597,10 @@ export const nockSetup = (domain, options = {}) => {
       return [
         200,
         actorText,
-        { 'Content-Type': 'application/activity+json',
-          ...rateLimitHeaders() }]
+        {
+          'Content-Type': 'application/activity+json',
+          ...rateLimitHeaders()
+        }]
     })
     .post(/^\/user\/(\w+)\/inbox$/)
     .reply(async function (request) {
@@ -614,14 +616,14 @@ export const nockSetup = (domain, options = {}) => {
       let results
       if (username in postInbox) {
         postInbox[username] += 1
-        results = [202, 'accepted', rateLimitHeaders() ]
+        results = [202, 'accepted', rateLimitHeaders()]
       } else {
         postInbox[username] = (options.flaky)
           ? 0
           : 1
         results = (options.flaky)
-          ? [503, 'service unavailable', rateLimitHeaders() ]
-          : [202, 'accepted', rateLimitHeaders() ]
+          ? [503, 'service unavailable', rateLimitHeaders()]
+          : [202, 'accepted', rateLimitHeaders()]
       }
       return results
     })
@@ -634,7 +636,7 @@ export const nockSetup = (domain, options = {}) => {
       if (overrideStatus) {
         return [overrideStatus, '', rateLimitHeaders()]
       }
-      return [403, 'forbidden', rateLimitHeaders() ]
+      return [403, 'forbidden', rateLimitHeaders()]
     })
     .get(/^\/user\/(\w+)\/publickey$/)
     .reply(async function (request) {
