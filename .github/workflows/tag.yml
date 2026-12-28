@@ -1,13 +1,14 @@
-name: Build and Push Package
+name: Test and release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
 
@@ -36,6 +37,7 @@ jobs:
       run: npm run test
 
   publish-npm:
+    if: github.ref_type == 'tag'
     needs: runTests
     runs-on: ubuntu-latest
 
