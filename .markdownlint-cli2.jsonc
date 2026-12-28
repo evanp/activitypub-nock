@@ -2,5 +2,5 @@
   "config": {
     "MD013": { "code_blocks": false }
   },
-  "ignores": ["**/node_modules/**", "LICENSE"]
+  "ignores": ["**/node_modules/**", "LICENSE", "COPYING"]
 }

@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   markdownlint-cli2 on Markdown. Run both checks before tests in the release
   workflow.
 
+### Changed
+
+- License the package under the GNU Lesser General Public License, version 3
+  or later (`LGPL-3.0-or-later`).
+
 ### Fixed
 
 - Load `@types/node` through `jsconfig.json` so VS Code can resolve Node.js

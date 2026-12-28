@@ -582,4 +582,9 @@ Run `npm test` to run the suite with Node's built-in test runner.
 
 ## License
 
-GPL-3.0 © Evan Prodromou. See [LICENSE](LICENSE).
+© Evan Prodromou.
+
+`activitypub-nock` is licensed under the
+[GNU Lesser General Public License](LICENSE), version 3 or any later version
+(`LGPL-3.0-or-later`). See [COPYING](COPYING) for the GNU GPLv3 terms
+incorporated into LGPLv3.
